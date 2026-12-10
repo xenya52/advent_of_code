@@ -7,13 +7,13 @@ Map<Character, Integer> lettersStorage = new HashMap<>();
 
 void main() throws Exception {
 
-  initLettersStorage();
-
   Path path = Path.of("./input.txt");
   long totalDistance = 0;
   char current = 'r';
-
   String content = Files.readString(path);
+
+  initLettersStorage(content);
+
   for (int i = 0; i < content.length(); i++) {
     char c = content.charAt(i);
     if (c == '\r' || c == '\n') {
@@ -44,11 +44,21 @@ int distance(char current, char destination) {
   return dist == 0 ? 6 : dist;
 }
 
-void initLettersStorage() {
+void initLettersStorage(String content) {
   lettersStorage.put('r', 0);
   lettersStorage.put('o', 0);
   lettersStorage.put('y', 0);
   lettersStorage.put('g', 0);
   lettersStorage.put('b', 0);
   lettersStorage.put('v', 0);
+
+  for (int i = 0; i < content.length(); i++) {
+    char c = content.charAt(i);
+    if (c == '\r' || c == '\n') {
+      continue;
+    }
+    int oldValue = lettersStorage.get(c);
+    lettersStorage.put(c, oldValue + 1);
+  }
+
 }
