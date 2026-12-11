@@ -4,9 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 Map<Character, Integer> lettersStorage = new HashMap<>();
+String colorWheel = "roygbv";
 
 void main() throws Exception {
-
   Path path = Path.of("./input.txt");
   long totalDistance = 0;
   char current = 'r';
@@ -14,26 +14,51 @@ void main() throws Exception {
 
   initLettersStorage(content);
 
-  for (int i = 0; i < content.length(); i++) {
-    char c = content.charAt(i);
-    if (c == '\r' || c == '\n') {
-      continue;
-    }
-    totalDistance += distance(current, c);
-    current = c;
+  while (hasRemainingLetters()) {
+    char next = findBestNextColor(current);
+    totalDistance += distance(current, next);
+
+    lettersStorage.put(next, lettersStorage.get(next) - 1);
+    current = next;
   }
 
   System.out.println(totalDistance);
 }
 
-int distance(char current, char destination) {
+char findBestNextColor(char current) {
+  char bestChar = 0;
+  int maxDist = -1;
 
-  if (!lettersStorage.containsKey(current) || !lettersStorage.containsKey(destination)) {
+  for (Map.Entry<Character, Integer> entry : lettersStorage.entrySet()) {
+    if (entry.getValue() > 0) {
+      char candidate = entry.getKey();
+      int dist = distance(current, candidate);
+
+      if (dist > maxDist) {
+        maxDist = dist;
+        bestChar = candidate;
+      }
+    }
+  }
+  return bestChar;
+}
+
+boolean hasRemainingLetters() {
+  for (int count : lettersStorage.values()) {
+    if (count > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+int distance(char current, char destination) {
+  int icurrent = colorWheel.indexOf(current);
+  int idestination = colorWheel.indexOf(destination);
+
+  if (icurrent == -1 || idestination == -1) {
     return 0;
   }
-
-  int icurrent = lettersStorage.get(current);
-  int idestination = lettersStorage.get(destination);
 
   // c = 0, d = 5 == 5 (c + d / 0 + 5)
   // c = 1, d = 5 == 4 (d - c / 5 - 1)
@@ -60,5 +85,4 @@ void initLettersStorage(String content) {
     int oldValue = lettersStorage.get(c);
     lettersStorage.put(c, oldValue + 1);
   }
-
 }
