@@ -1,102 +1,72 @@
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
-record Coordinat2D(int x, int y) {
+record Coordinat2D(int x, int y) implements Comparable<Coordinat2D> {
+  @Override
+  public int compareTo(Coordinat2D other) {
+    return this.x != other.x ? Integer.compare(this.x, other.x) : Integer.compare(this.y, other.y);
   }
-
-clas Grid{
-
 }
 
-class Square {
-
-  int xStartCoordinate;
-  int xEndCoordnate;
-
-  int yStartCoordinate;
-  int yEndCoordnate;
-
-  public Square(int startX, int endX, int startY, int endY) {
-
-    if (startX >= endX || startY >= endY)
-      throw new IllegalArgumentException("Invalid length");
-
-    this.xStartCoordinate = startX;
-    this.xEndCoordnate = endX;
-
-    this.yStartCoordinate = startY;
-    this.yEndCoordnate = endY;
-
-    if (!isSquare())
-      throw new IllegalArgumentException("No square");
-  }
-
-  private boolean isSquare() {
-
-    return xEndCoordnate - xStartCoordinate == yEndCoordnate - yStartCoordinate;
-  }
-
-  @Override
-  public boolean equals(Object o) {
-
-    if (this == o)
-      return true;
-    if (!(o instanceof Square square))
-      return false;
-
-    if (this.xStartCoordinate != square.xStartCoordinate)
-      return false;
-    if (this.xEndCoordnate != square.xEndCoordnate)
-      return false;
-
-    if (this.yStartCoordinate != square.yStartCoordinate)
-      return false;
-    if (this.yEndCoordnate != square.yEndCoordnate)
-      return false;
-
-    return true;
-  }
-
+boolean inBounds(int x, int y, int cols, int rows) {
+  return x >= 0 && x < cols && y >= 0 && y < rows;
 }
 
 void main() throws Exception {
 
   Path path = Path.of("./input.txt");
-  List<String> lines = Files.readAllLines(path);
+  List<String> lines = Files.readAllLines(path).stream()
+      .filter(line -> !line.isEmpty())
+      .toList();
 
-  // 2D grid from "non empty" lines
   int rows = lines.size();
   int cols = lines.get(0).length();
   char[][] grid = new char[rows][cols];
+  List<Coordinat2D> trees = new ArrayList<>();
 
   for (int y = 0; y < rows; y++) {
     grid[y] = lines.get(y).toCharArray();
-  }
 
-  // find squares
-  List<Square> foundSquares = new ArrayList<>();
-
-  for (int startY = 0; startY < rows; startY++) {
-
-    for (int startX = 0; startX < cols; startX++) {
-
-      if (grid[startY][startX] != '#')
-        continue;
-
-      // every valid side lengt that stays within grid bounds
-      int maxLen = Math.min(rows - 1 - startY, cols - 1 - startX);
-
-      for (int len = 1; len <= maxLen; len++) {
-        int endX = startX + len;
-        int endY = startY + len;
-
-        if (grid[startY][endX] == '#' &&
-            grid[endY][startX] == '#' &&
-            grid[endY][endX] == '#') {
-          foundSquares.add(new Square(startX, endX, startY, endY));
-        }
+    for (int x = 0; x < cols; x++) {
+      if (grid[y][x] == '#') {
+        trees.add(new Coordinat2D(x, y));
       }
     }
   }
 
-  System.out.println("squares size = " + foundSquares.size());
+  Set<List<Coordinat2D>> uniqueSquares = new HashSet<>();
+
+  for (Coordinat2D a : trees) {
+
+    for (Coordinat2D b : trees) {
+
+      if (a.equals(b)) {
+        continue;
+      }
+
+      int dx = b.x() - a.x();
+      int dy = b.y() - a.y();
+
+      int x3 = a.x() - dy;
+      int y3 = a.y() + dx;
+
+      int x4 = b.x() - dy;
+      int y4 = b.y() + dx;
+
+      if (inBounds(x3, y3, cols, rows) && inBounds(x4, y4, cols, rows)
+          && grid[y3][x3] == '#' && grid[y4][x4] == '#') {
+        List<Coordinat2D> corners = Arrays.asList(a, b, new Coordinat2D(x3, y3), new Coordinat2D(x4, y4));
+
+        corners.sort(null);
+        uniqueSquares.add(corners);
+      }
+    }
+  }
+
+  System.out.println("squares = " + uniqueSquares.size());
 }
